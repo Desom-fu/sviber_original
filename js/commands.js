@@ -1,4 +1,4 @@
-export const ICON_BASE = '../maker/svg/icons';
+export const ICON_BASE = 'maker/svg/icons';
 
 const icon = name => `${ICON_BASE}/${name}.svg`;
 
@@ -23,6 +23,7 @@ const DEFINITIONS = [
 	define('file.importClipboard'),
 	define('file.exportClipboard'),
 	define('file.chartProperties'),
+	define('file.preferences'),
 
 	define('edit.undo', 'Ctrl+Z'),
 	define('edit.redo', 'Ctrl+Y'),
@@ -79,7 +80,6 @@ const DEFINITIONS = [
 	define('transform.flipVertical'),
 	define('transform.free', 'Ctrl+T', 'free-transform', {checkable: true}),
 	define('transform.matrix'),
-	define('transform.allowOutOfBounds', null, null, {checkable: true}),
 	define('transform.moveForward', '>'),
 	define('transform.moveBackward', '<'),
 
@@ -117,7 +117,7 @@ export const MENU_DEFINITION = Object.freeze([
 		id: 'file', labelKey: 'menu.file', mnemonic: 'f', items: Object.freeze([
 			item('file.new'), item('file.open'), item('file.setMusic'), item('file.setBackground'),
 			item('file.save'), item('file.saveLevel'), item('file.importClipboard'),
-			item('file.exportClipboard'), item('file.chartProperties')
+			item('file.exportClipboard'), item('file.chartProperties'), separator, item('file.preferences')
 		])
 	}),
 	Object.freeze({
@@ -158,8 +158,7 @@ export const MENU_DEFINITION = Object.freeze([
 			item('transform.moveRight'), item('transform.moveLeftLarge'),
 			item('transform.moveDownLarge'), item('transform.moveUpLarge'),
 			item('transform.moveRightLarge'), separator, item('transform.flipHorizontal'),
-			item('transform.flipVertical'), item('transform.free'), item('transform.matrix'),
-			separator, item('transform.allowOutOfBounds'), separator,
+			item('transform.flipVertical'), item('transform.free'), item('transform.matrix'), separator,
 			item('transform.moveForward'), item('transform.moveBackward')
 		])
 	}),

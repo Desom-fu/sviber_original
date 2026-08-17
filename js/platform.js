@@ -423,15 +423,21 @@ export class AutosaveManager {
 	}
 
 	latestRecoverable() {
-		const timestamp = this.index.at(-1);
+		return this.recoverable().at(0) || null;
+	}
+
+	recoverable() {
 		const manualSave = Number(this.storage.getItem(MANUAL_SAVE_KEY) || 0);
-		if (!timestamp || timestamp <= manualSave) return null;
-		try {
-			const value = this.storage.getItem(`${AUTOSAVE_PREFIX}${timestamp}`);
-			return value ? { timestamp, model: ChartModel.import(value) } : null;
-		} catch {
-			return null;
+		const result = [];
+		for (const timestamp of this.index.filter(value => value > manualSave).toSorted((left, right) => right - left)) {
+			try {
+				const value = this.storage.getItem(`${AUTOSAVE_PREFIX}${timestamp}`);
+				if (value) result.push({ timestamp, model: ChartModel.import(value) });
+			} catch {
+				// Keep other valid recovery entries available.
+			}
 		}
+		return result;
 	}
 }
 

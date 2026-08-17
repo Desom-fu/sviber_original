@@ -30,6 +30,7 @@ import { History } from "../js/core/history.js";
 import {
 	ChartModel,
 	connectSelectedTipPointChain,
+	createDefaultSnappees,
 	createEvent,
 	createSnappee,
 } from "../js/core/chart-model.js";
@@ -278,6 +279,20 @@ test("History ignores no-op records and truncates redo branches", () => {
 	assert.deepEqual(history.entries.map(({ label }) => label), ["Initial state", "One", "Three"]);
 });
 
+test("History transforms every snapshot without moving its cursor", () => {
+	const history = new History({ value: 0, shared: "old" });
+	history.record({ value: 1, shared: "old" }, "One");
+	history.record({ value: 2, shared: "old" }, "Two");
+	history.undo();
+	const cursor = history.cursor;
+	history.transformStates(state => ({ ...state, shared: "new" }));
+
+	assert.equal(history.cursor, cursor);
+	assert.deepEqual(history.getSnapshot(0), { value: 0, shared: "new" });
+	assert.deepEqual(history.current, { value: 1, shared: "new" });
+	assert.deepEqual(history.redo(), { value: 2, shared: "new" });
+});
+
 test("History retains only the latest 1000 snapshots", () => {
 	const history = new History({ value: 0 });
 	for (let value = 1; value <= 1100; value += 1) {
@@ -290,8 +305,31 @@ test("History retains only the latest 1000 snapshots", () => {
 	assert.equal(history.entries.at(-1).label, "Commit 1100");
 });
 
+test("History records manual and automatic save markers on the current entry", () => {
+	const history = new History({ value: 0 });
+	history.record({ value: 1 }, "Edit");
+	history.markCurrent("autosave", 100);
+	history.markCurrent("save", 200);
+	assert.deepEqual(history.currentEntry.metadata.historyMarkers, { autosave: 100, save: 200 });
+});
+
+test("new charts contain the six v6 default snappees", () => {
+	const snappees = createDefaultSnappees();
+	assert.equal(snappees.length, 6);
+	assert.deepEqual(snappees.map(item => item.type), [
+		"rectangularMesh", "radialMesh", "regularPolygonCurve",
+		"regularPolygonCurve", "regularPolygonCurve", "regularPolygonCurve",
+	]);
+	assert.deepEqual([snappees[0].horizontalTiles, snappees[0].verticalTiles], [8, 4]);
+	assert.deepEqual([snappees[1].azimuthalTiles, snappees[1].radialTiles], [16, 4]);
+	assert.deepEqual(snappees.slice(2).map(item => [item.sides, item.segmentsPerSide]), [[6, 4], [6, 4], [6, 2], [5, 4]]);
+	assert.ok(Math.abs(snappees[2].radius - 100 / Math.sqrt(3)) < 1e-12);
+	assert.ok(Math.abs(snappees[5].centerY - (20 * Math.sqrt(5) - 50)) < 1e-12);
+});
+
 test("ChartModel deletions do not renumber surviving IDs and saved IDs round-trip", () => {
 	const model = ChartModel.createDefault();
+	const defaultSnappeeIds = model.snappees.map(({ id }) => id);
 	const removedChannel = model.addChannel(model.channels.length, { name: "Removed" });
 	const survivingChannel = model.addChannel(model.channels.length, { name: "Surviving" });
 	const removedEvent = model.addEvent("tap", { channel: 0, x: 1, y: 2 });
@@ -305,12 +343,12 @@ test("ChartModel deletions do not renumber surviving IDs and saved IDs round-tri
 
 	assert.deepEqual(model.channels.map(({ id }) => id), [0, survivingChannel.id]);
 	assert.deepEqual(model.events.map(({ id }) => id), [survivingEvent.id]);
-	assert.deepEqual(model.snappees.map(({ id }) => id), [survivingSnappee.id]);
+	assert.deepEqual(model.snappees.map(({ id }) => id), [...defaultSnappeeIds, survivingSnappee.id]);
 
 	const reopened = ChartModel.import(JSON.stringify(model.toJSON()));
 	assert.deepEqual(reopened.channels.map(({ id }) => id), [0, survivingChannel.id]);
 	assert.deepEqual(reopened.events.map(({ id }) => id), [survivingEvent.id]);
-	assert.deepEqual(reopened.snappees.map(({ id }) => id), [survivingSnappee.id]);
+	assert.deepEqual(reopened.snappees.map(({ id }) => id), [...defaultSnappeeIds, survivingSnappee.id]);
 });
 
 test("ChartModel persists nextIds so reopened charts never reuse deleted IDs", () => {
