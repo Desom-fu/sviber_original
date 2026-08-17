@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_VERSION = "sviber-v14";
+const CACHE_VERSION = "sviber-v15";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const APP_SHELL = [
@@ -9,7 +9,7 @@ const APP_SHELL = [
 	"./css/app.css",
 	"./icon.svg",
 	"./js/vendor-loader.js",
-	"./js/app.js?v=14",
+	"./js/app.js?v=15",
 	"./js/commands.js",
 	"./js/i18n.js",
 	"./js/panels.js",
